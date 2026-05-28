@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "سوقي - ماركت بلايس الطباعة"
+version = "1.0.0"
+id = "artifacts/souqi"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25913
+
+[services.development]
+run = "pnpm --filter @workspace/souqi run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/souqi", "run", "build" ]
+publicDir = "artifacts/souqi/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25913"
+BASE_PATH = "/"
