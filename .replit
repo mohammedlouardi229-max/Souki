@@ -1,4 +1,4 @@
-modules = ["nodejs-24"]
+modules = ["nodejs-24", "postgresql-16"]
 
 [deployment]
 router = "application"
@@ -30,3 +30,12 @@ externalPort = 8081
 [[ports]]
 localPort = 25913
 externalPort = 80
+
+[userenv]
+
+[userenv.shared]
+VITE_SUPABASE_URL = "https://wlvcesmlzoiuwcvqvncl.supabase.co"
+VITE_SUPABASE_ANON_KEY = "sb_publishable_icXftA1ptpWyvlhTW3jFLg_6-B0H_B0"
+
+[nix]
+channel = "stable-25_05"
