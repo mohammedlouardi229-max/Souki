@@ -1,22 +1,29 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Souqi Marketplace API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: designs
+    description: Design operations
+  - name: orders
+    description: Order operations
+  - name: users
+    description: User operations
+  - name: admin
+    description: Admin operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +31,559 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /designs:
+    get:
+      operationId: listDesigns
+      tags: [designs]
+      summary: List approved designs
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: offset
+          in: query
+          schema: { type: integer, default: 0 }
+        - name: product_type
+          in: query
+          schema: { type: string }
+        - name: tag
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: List of designs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Design"
+    post:
+      operationId: createDesign
+      tags: [designs]
+      summary: Upload a new design
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DesignInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Design"
+
+  /designs/top-selling:
+    get:
+      operationId: listTopSellingDesigns
+      tags: [designs]
+      summary: Get top selling designs
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 8 }
+      responses:
+        "200":
+          description: Top selling designs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Design"
+
+  /designs/seller:
+    get:
+      operationId: listSellerDesigns
+      tags: [designs]
+      summary: Get designs for authenticated seller
+      parameters:
+        - name: seller_id
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Seller designs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Design"
+
+  /designs/{id}:
+    get:
+      operationId: getDesign
+      tags: [designs]
+      summary: Get design by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Design details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Design"
+        "404":
+          description: Not found
+
+    patch:
+      operationId: updateDesign
+      tags: [designs]
+      summary: Update a design
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DesignUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Design"
+
+    delete:
+      operationId: deleteDesign
+      tags: [designs]
+      summary: Delete a design
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  /designs/{id}/approve:
+    patch:
+      operationId: approveDesign
+      tags: [admin]
+      summary: Admin approve a design
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Design"
+
+  /designs/{id}/reject:
+    patch:
+      operationId: rejectDesign
+      tags: [admin]
+      summary: Admin reject a design
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectInput"
+      responses:
+        "200":
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Design"
+
+  /designs/{id}/reviews:
+    get:
+      operationId: listReviews
+      tags: [designs]
+      summary: Get reviews for a design
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+    post:
+      operationId: createReview
+      tags: [designs]
+      summary: Add a review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: List orders
+      parameters:
+        - name: user_id
+          in: query
+          schema: { type: string }
+        - name: seller_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Orders list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Create a new order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [orders]
+      summary: Get order details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+    patch:
+      operationId: updateOrderStatus
+      tags: [orders]
+      summary: Update order status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderStatusUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /seller/stats:
+    get:
+      operationId: getSellerStats
+      tags: [users]
+      summary: Get seller earnings and sales stats
+      parameters:
+        - name: seller_id
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Seller stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerStats"
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get overall marketplace stats
+      responses:
+        "200":
+          description: Admin stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/designs:
+    get:
+      operationId: listAllDesigns
+      tags: [admin]
+      summary: List all designs (pending, approved, rejected)
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: All designs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Design"
+
 components:
   schemas:
     HealthStatus:
       type: object
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
+      required: [status]
 
+    Design:
+      type: object
+      required: [id, title, image_url, seller_id, seller_name, status, product_types, base_price, seller_price, created_at]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        description: { type: ["string", "null"] }
+        image_url: { type: string }
+        seller_id: { type: string }
+        seller_name: { type: string }
+        seller_avatar: { type: ["string", "null"] }
+        status: { type: string }
+        product_types:
+          type: array
+          items: { type: string }
+        base_price: { type: number }
+        seller_price: { type: number }
+        commission: { type: number }
+        tags:
+          type: array
+          items: { type: string }
+        sales_count: { type: integer }
+        rating: { type: ["number", "null"] }
+        review_count: { type: integer }
+        rejection_reason: { type: ["string", "null"] }
+        created_at: { type: string }
+        updated_at: { type: ["string", "null"] }
+
+    DesignInput:
+      type: object
+      required: [title, image_url, seller_id, seller_name, product_types, seller_price]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        image_url: { type: string }
+        seller_id: { type: string }
+        seller_name: { type: string }
+        seller_avatar: { type: string }
+        product_types:
+          type: array
+          items: { type: string }
+        seller_price: { type: number }
+        tags:
+          type: array
+          items: { type: string }
+
+    DesignUpdate:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string }
+        product_types:
+          type: array
+          items: { type: string }
+        seller_price: { type: number }
+        tags:
+          type: array
+          items: { type: string }
+
+    RejectInput:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string }
+
+    Review:
+      type: object
+      required: [id, design_id, user_id, user_name, rating, created_at]
+      properties:
+        id: { type: integer }
+        design_id: { type: integer }
+        user_id: { type: string }
+        user_name: { type: string }
+        rating: { type: integer }
+        comment: { type: ["string", "null"] }
+        created_at: { type: string }
+
+    ReviewInput:
+      type: object
+      required: [user_id, user_name, rating]
+      properties:
+        user_id: { type: string }
+        user_name: { type: string }
+        rating: { type: integer }
+        comment: { type: string }
+
+    Order:
+      type: object
+      required: [id, user_id, status, total_price, shipping_fee, items, created_at]
+      properties:
+        id: { type: integer }
+        user_id: { type: string }
+        user_email: { type: ["string", "null"] }
+        user_name: { type: ["string", "null"] }
+        status: { type: string }
+        total_price: { type: number }
+        shipping_fee: { type: number }
+        shipping_address: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        created_at: { type: string }
+        updated_at: { type: ["string", "null"] }
+
+    OrderItem:
+      type: object
+      required: [id, order_id, design_id, design_title, design_image, product_type, size, color, quantity, unit_price, seller_id, seller_earnings]
+      properties:
+        id: { type: integer }
+        order_id: { type: integer }
+        design_id: { type: integer }
+        design_title: { type: string }
+        design_image: { type: string }
+        product_type: { type: string }
+        size: { type: string }
+        color: { type: string }
+        quantity: { type: integer }
+        unit_price: { type: number }
+        seller_id: { type: string }
+        seller_earnings: { type: number }
+
+    OrderInput:
+      type: object
+      required: [user_id, items, shipping_fee]
+      properties:
+        user_id: { type: string }
+        user_email: { type: string }
+        user_name: { type: string }
+        shipping_fee: { type: number }
+        shipping_address: { type: string }
+        notes: { type: string }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemInput"
+
+    OrderItemInput:
+      type: object
+      required: [design_id, design_title, design_image, product_type, size, color, quantity, unit_price, seller_id, seller_earnings]
+      properties:
+        design_id: { type: integer }
+        design_title: { type: string }
+        design_image: { type: string }
+        product_type: { type: string }
+        size: { type: string }
+        color: { type: string }
+        quantity: { type: integer }
+        unit_price: { type: number }
+        seller_id: { type: string }
+        seller_earnings: { type: number }
+
+    OrderStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+        notes: { type: string }
+
+    SellerStats:
+      type: object
+      required: [total_earnings, total_sales, pending_earnings, designs_count, top_design]
+      properties:
+        total_earnings: { type: number }
+        total_sales: { type: integer }
+        pending_earnings: { type: number }
+        designs_count: { type: integer }
+        top_design: { type: ["string", "null"] }
+        monthly_sales:
+          type: array
+          items:
+            type: object
+            required: [month, sales, earnings]
+            properties:
+              month: { type: string }
+              sales: { type: integer }
+              earnings: { type: number }
+
+    AdminStats:
+      type: object
+      required: [total_designs, pending_designs, total_orders, total_revenue, total_commission]
+      properties:
+        total_designs: { type: integer }
+        pending_designs: { type: integer }
+        approved_designs: { type: integer }
+        total_orders: { type: integer }
+        total_revenue: { type: number }
+        total_commission: { type: number }
+        recent_orders: { type: integer }
